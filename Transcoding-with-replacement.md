@@ -25,7 +25,7 @@ In any case, given `\x80\x80\x80` as an UTF-8, we need to output... possibly  `0
 
 So how do we transcode with replacement efficiently?
 
-One possible strategy goes as follow.
+One possible strategy goes as follows.
 
 1. We make the first step *validating*. What it does is that it scans the input identify the errors, and computes the output size with replacement. 
 2. We then transcode as before.
