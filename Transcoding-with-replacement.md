@@ -4,7 +4,7 @@
 Firstly, we must understand that Unicode inputs (whether in UTF-8, UTF-16 or UTF-32) can be correct or not. For example, the 4-byte sequence `\xFF\xFF\xFF\xFF` is not valid UTF-8. The sequence `\x80\x80\x80` is also invalid UTF-8.
 
 
-When transcoding inputs that we expect to be propre Unicode strings (e.g., from UTF-8 to UTF-16), we proceed in two steps:
+When transcoding inputs that we expect to be proper Unicode strings (e.g., from UTF-8 to UTF-16), we proceed in two steps:
 
 1. A fast scan through the data determines the expected size of the transcoded output. This makes it possible for the user to allocate the necessary memory or to check that they have enough memory. Importantly, we do not need to validate the input at this stage: we only need to allocate enough memory so that we have enough of an output buffer. They key condition is that if the input is valid, then the computed output must be the exact output size needed.
 2. In the second step, we actually transcode... usually with validation. We load the data and write it out transcoded. We can either transcode optimistically and report an error at the end, or we can constantly check for error, and stop early... as this gives up the ability to pinpoint the location of the error (useful for string debugging purposes).
