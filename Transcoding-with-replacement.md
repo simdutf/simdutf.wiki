@@ -48,3 +48,65 @@ Instead, we could try the following model.
 That's complicated because we have a back and forth with the user.
 
 For obvious reasons, we want to get the right high-level design before starting the implementation of the low-level functionality.
+
+
+## Current solutions
+
+### ICU
+
+To transcode from UTF-8 to UTF-16 with replacement, ICU offers a low approach whereas you first provide a buffer and if it is not large enough, you will get a buffer overflow error and then you are expected to try again:
+
+```c++
+     /* convert the string from UTF-8 to UTF-16 */
+    u_strFromUTF8(b1,b1Capacity,&b1Len,src,srcLength,status);
+    if(*status == U_BUFFER_OVERFLOW_ERROR){
+        /* reset the status */
+        *status = U_ZERO_ERROR;
+        b1 = (UChar*) malloc(b1Len * U_SIZEOF_UCHAR);
+        b1Capacity = b1Len;
+        u_strFromUTF8(b1, b1Capacity, &b1Len, src, srcLength, status);
+    }
+```
+
+You can find its documentation online at
+
+https://github.com/unicode-org/icu/blob/5b45e5c64b7487ded927759ad73637bab5184451/icu4c/source/common/unicode/ustring.h#L1290
+
+
+Here is how Node.js used to do it...
+
+
+<img width="486" alt="Screenshot 2024-10-06 at 11 41 34 AM" src="https://github.com/user-attachments/assets/9b30b3a7-bf44-4add-86f0-ea616006cc96">
+
+
+ICU has also a high level approach which returns a string instance (ICU has its own string class):
+
+```c++
+auto str =
+        U_ICU_NAMESPACE::UnicodeString::fromUTF8(std::string_view(data, size));
+```
+
+In the latter case, ICU handles the memory allocation for us. It is the most convenient approach, but it may require a copy of the data to the real destination.
+
+The source code is online:
+
+https://github.com/unicode-org/icu/blob/5b45e5c64b7487ded927759ad73637bab5184451/icu4c/source/common/unistr.cpp#L484
+
+https://github.com/unicode-org/icu/blob/5b45e5c64b7487ded927759ad73637bab5184451/icu4c/source/common/unicode/unistr.h#L3641
+
+
+### iconv
+
+The standard library iconv will convert as much as possible, incrementing the input and output buffer. It returns the number of replacements. When there is no enough space, errno is set to E2BIG. So you are expected to reallocate the output buffer on your own, or provide a generous buffer to begin with.
+
+```
+
+       #include <iconv.h>
+
+       size_t iconv(iconv_t cd,
+                    char **restrict inbuf, size_t *restrict inbytesleft,
+                    char **restrict outbuf, size_t *restrict outbytesleft);
+```
+
+
+
